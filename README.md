@@ -1,41 +1,47 @@
 # Vacuum Animals!
 
-A Roblox prototype built with placeholder Parts and models. The authoritative gameplay scripts are versioned here; the current editable Roblox place is saved separately in Team Create.
+A Roblox prototype built with generated animal meshes and server-owned game state.
 
-## Project layout
+## Studio hierarchy
 
-- `src/ServerScriptService/VacuumAnimalsServer.server.lua` — server-authoritative catching, pet pens, coin income, upgrades, DataStore persistence, animal spawning, and the eight vacuum tiers.
-- `src/StarterPlayer/StarterPlayerScripts/VacuumAnimalsClient.client.lua` — cross-platform controls, vacuum visuals, garage catalog, target card, progress bar, and HUD.
-- `default.project.json` — Rojo mapping for the two scripts.
+- `ServerScriptService/VacuumAnimalsServer`: server-authoritative catching, pet pens, coin income, upgrades, DataStore persistence, and animal spawning.
+- `StarterPlayer/StarterPlayerScripts/VacuumAnimalsClient`: controls, vacuum visual/beam, garage catalog, target card, catch progress, and HUD.
+- `ServerStorage/VacuumAnimalTemplates`: Bunny, Fox, Deer, and Dragon meshes used for new wild and owned animals.
+- `default.project.json`: Rojo mapping for the server and client scripts.
 
-## Vacuum Garage
+## Latest changes
 
-The catalog contains eight upgrades, each showing catch range, catch duration, and price. Only the next tier can be purchased; the server checks the price and updates the player's saved level.
+- Larger meadow: the animal field is 136×92 studs, with a longer main path and a cross path.
+- More animals: 16 spawn immediately and the server fills the meadow to 30, adding another every 2.2 seconds.
+- Garage UI: eight vacuum tiers show range, catch time, price, ownership, and the next available purchase.
+- Animal models: four generated, distinct meshes have face accents and species colors.
 
-| Vacuum | Range | Catch time | Price |
-| --- | ---: | ---: | ---: |
-| Pocket | 42 studs | 2.00 sec | Free |
-| Copper | 52 studs | 1.80 sec | 75 coins |
-| Turbo | 64 studs | 1.60 sec | 220 coins |
-| Neon | 78 studs | 1.40 sec | 520 coins |
-| Crystal | 94 studs | 1.20 sec | 1,200 coins |
-| Galaxy | 112 studs | 1.05 sec | 2,800 coins |
-| Quantum | 132 studs | 0.90 sec | 6,800 coins |
-| Rainbow | 155 studs | 0.75 sec | 16,000 coins |
+## Texture status
 
-The higher-tier handheld vacuums get distinct colors, materials, power fins, energy rings, and a rainbow finish. The four animals use detailed Part-built faces, ears, paws, tails, markings, antlers, or dragon wings.
+The generated models originally included color textures, but Roblox returned asset access errors for those image IDs in the Play test. The asset-use permission request was declined, so the server now clears those texture IDs and uses species colors plus visible model details. The current playable version does **not** show the generated fur/scale textures.
+
+Generated mesh and original texture image IDs:
+
+| Animal | Mesh/model asset | Texture image asset |
+| --- | ---: | ---: |
+| Bunny | 122967849867467 | 88402459454728 |
+| Fox | 79351025724361 | 100164250569473 |
+| Deer | 106944411526565 | 108921967796116 |
+| Dragon | 102940694047934 | 132195544317964 |
+
+The texture images need **Use** permission for universe `10797427868`. After granting that access, restore each texture ID on its ServerStorage MeshPart, then test in Play again.
 
 ## Open in Studio
 
-The current place is the existing Roblox experience (place ID `139446861924552`, universe ID `10797427868`), saved in Team Create as version 22. The map and its Parts are in that place; they are not included as an `.rbxlx` file in this repo yet.
+The current place is the existing Roblox experience (place ID `139446861924552`, universe ID `10797427868`), saved in Team Create as version 27. The map and templates are stored in that place; they are not included as an `.rbxlx` file in this repo yet.
 
-In Studio, open the existing place and press **Play**. Walk into the meadow, aim at a wild animal and hold the left mouse button. On touch, hold **HOLD TO VACUUM**. Open **VACUUM STORE** to browse the catalog. Caught animals appear in your pen and earn coins every ten seconds.
+Press **Play** in Studio. Walk into the meadow, aim at a wild animal and hold the left mouse button. On touch, hold **HOLD TO VACUUM**. Open **VACUUM STORE** to browse the eight tiers. Caught animals appear in your pen and earn coins every ten seconds.
 
 To publish the latest Team Create place for players, use **File → Publish to Roblox**. The Studio save itself does not publish.
 
 ## Rojo
 
-Run `rojo serve` in this repo and connect the Rojo Studio plugin to sync these script files into the existing place. The project mapping places the server and client scripts in the appropriate services. The in-game map is currently stored in the Roblox Team Create place, so open that same place before syncing scripts.
+Run `rojo serve` in this repo and connect the Rojo Studio plugin to sync these script files into the existing place. The in-game map and `ServerStorage/VacuumAnimalTemplates` are currently in the Roblox Team Create place, so open that same place before syncing scripts.
 
 ## Persistence and multiplayer
 
