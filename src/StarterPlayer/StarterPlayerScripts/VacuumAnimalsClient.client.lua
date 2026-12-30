@@ -12,9 +12,14 @@ local Upgrade=remotes:WaitForChild("Upgrade")
 local Progress=remotes:WaitForChild("Progress")
 local Sync=remotes:WaitForChild("Sync")
 local levels={
-    {name="Pocket Vacuum",range=48,duration=2.0,cost=0,color=Color3.fromRGB(57,190,224)},
-    {name="Copper Vacuum",range=65,duration=1.6,cost=75,color=Color3.fromRGB(238,143,69)},
-    {name="Turbo Vacuum",range=90,duration=1.2,cost=220,color=Color3.fromRGB(168,102,255)},
+    {name="Pocket Vacuum",range=42,duration=2.0,cost=0,color=Color3.fromRGB(56,184,218),accent=Color3.fromRGB(220,249,255),material=Enum.Material.SmoothPlastic},
+    {name="Copper Vacuum",range=52,duration=1.8,cost=75,color=Color3.fromRGB(203,112,54),accent=Color3.fromRGB(255,201,112),material=Enum.Material.Metal},
+    {name="Turbo Vacuum",range=64,duration=1.6,cost=220,color=Color3.fromRGB(129,76,220),accent=Color3.fromRGB(222,133,255),material=Enum.Material.Metal},
+    {name="Neon Vacuum",range=78,duration=1.4,cost=520,color=Color3.fromRGB(47,184,132),accent=Color3.fromRGB(141,255,194),material=Enum.Material.Neon},
+    {name="Crystal Vacuum",range=94,duration=1.2,cost=1200,color=Color3.fromRGB(82,174,225),accent=Color3.fromRGB(226,250,255),material=Enum.Material.Glass},
+    {name="Galaxy Vacuum",range=112,duration=1.05,cost=2800,color=Color3.fromRGB(77,65,161),accent=Color3.fromRGB(255,105,203),material=Enum.Material.Metal},
+    {name="Quantum Vacuum",range=132,duration=0.9,cost=6800,color=Color3.fromRGB(47,56,66),accent=Color3.fromRGB(144,255,74),material=Enum.Material.Metal},
+    {name="Rainbow Vacuum",range=155,duration=0.75,cost=16000,color=Color3.fromRGB(239,92,139),accent=Color3.fromRGB(93,243,235),material=Enum.Material.Neon},
 }
 local level=1
 local petCount=0
@@ -75,23 +80,131 @@ local coinPanel=panel("CoinPanel",UDim2.fromOffset(255,64),UDim2.new(0,16,0,66),
 local coinText=text(coinPanel,"CoinText","Coins: 50",UDim2.new(1,-22,0,34),UDim2.new(0,12,0,4),27,Color3.fromRGB(255,221,92),Enum.Font.GothamBlack)
 local penText=text(coinPanel,"PenText","Pets: 0  •  +0 coins / 10 sec",UDim2.new(1,-22,0,21),UDim2.new(0,12,0,39),13,Color3.fromRGB(193,218,231),Enum.Font.GothamMedium)
 
-local shop=panel("ShopPanel",UDim2.fromOffset(300,213),UDim2.new(1,-316,0,14),Color3.fromRGB(25,41,59))
-local shopHeader=text(shop,"ShopHeader","VACUUM SHOP",UDim2.new(1,-24,0,30),UDim2.new(0,14,0,10),22,Color3.fromRGB(255,218,87),Enum.Font.GothamBlack)
-local currentText=text(shop,"CurrentVacuum","Equipped: Pocket Vacuum",UDim2.new(1,-24,0,27),UDim2.new(0,14,0,43),15,Color3.fromRGB(220,234,242))
-local statsText=text(shop,"VacuumStats","Range 48 studs  •  Catch 2.0 sec",UDim2.new(1,-24,0,25),UDim2.new(0,14,0,69),14,Color3.fromRGB(182,211,226),Enum.Font.GothamMedium)
-local pricesText=text(shop,"Prices","POCKET Free\nCOPPER 75 coins  •  TURBO 220 coins",UDim2.new(1,-24,0,43),UDim2.new(0,14,0,96),13,Color3.fromRGB(242,232,210),Enum.Font.GothamMedium)
-local upgradeButton=Instance.new("TextButton")
-upgradeButton.Name="UpgradeButton"
-upgradeButton.Size=UDim2.new(1,-28,0,48)
-upgradeButton.Position=UDim2.new(0,14,1,-59)
-upgradeButton.BackgroundColor3=Color3.fromRGB(54,151,98)
-upgradeButton.TextColor3=Color3.new(1,1,1)
-upgradeButton.TextSize=17
-upgradeButton.TextWrapped=true
-upgradeButton.Font=Enum.Font.GothamBlack
-upgradeButton.AutoButtonColor=true
-upgradeButton.Parent=shop
-corner(upgradeButton,12)
+local shopLauncher=Instance.new("TextButton")
+shopLauncher.Name="ShopLauncher"
+shopLauncher.Size=UDim2.fromOffset(190,54)
+shopLauncher.AnchorPoint=Vector2.new(1,0)
+shopLauncher.Position=UDim2.new(1,-16,0,16)
+shopLauncher.BackgroundColor3=Color3.fromRGB(245,174,65)
+shopLauncher.Text="🛒  VACUUM STORE"
+shopLauncher.TextColor3=Color3.fromRGB(32,38,47)
+shopLauncher.TextSize=17
+shopLauncher.Font=Enum.Font.GothamBlack
+shopLauncher.Parent=gui
+corner(shopLauncher,15)
+
+local shop=panel("ShopPanel",UDim2.new(0.9,0,0.78,0),UDim2.new(0.5,0,0.5,0),Color3.fromRGB(20,32,49))
+shop.AnchorPoint=Vector2.new(1,0)
+shop.Position=UDim2.new(1,-16,0,78)
+shop.Visible=true
+shop.ZIndex=10
+local shopLimit=Instance.new("UISizeConstraint")
+shopLimit.MinSize=Vector2.new(300,360)
+shopLimit.MaxSize=Vector2.new(470,600)
+shopLimit.Parent=shop
+local function fitShop()
+    local camera=workspace.CurrentCamera
+    local viewport=camera and camera.ViewportSize or Vector2.new(1280,720)
+    shop.Size=UDim2.fromOffset(math.min(470,viewport.X-32),math.min(600,viewport.Y-100))
+end
+fitShop()
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitShop)
+end
+
+local shopHeader=text(shop,"ShopHeader","THE VACUUM GARAGE",UDim2.new(1,-72,0,38),UDim2.new(0,20,0,14),25,Color3.fromRGB(255,218,87),Enum.Font.GothamBlack)
+shopHeader.ZIndex=11
+local shopSub=text(shop,"ShopSub","Pick your next upgrade. Better vacuums reach farther and catch faster.",UDim2.new(1,-44,0,38),UDim2.new(0,20,0,51),13,Color3.fromRGB(199,216,231),Enum.Font.GothamMedium)
+shopSub.ZIndex=11
+local shopClose=Instance.new("TextButton")
+shopClose.Name="CloseShop"
+shopClose.Size=UDim2.fromOffset(38,38)
+shopClose.Position=UDim2.new(1,-52,0,13)
+shopClose.BackgroundColor3=Color3.fromRGB(45,62,81)
+shopClose.Text="X"
+shopClose.TextColor3=Color3.new(1,1,1)
+shopClose.TextSize=18
+shopClose.Font=Enum.Font.GothamBlack
+shopClose.Parent=shop
+shopClose.ZIndex=12
+corner(shopClose,12)
+
+local currentCard=Instance.new("Frame")
+currentCard.Name="EquippedCard"
+currentCard.Size=UDim2.new(1,-36,0,64)
+currentCard.Position=UDim2.new(0,18,0,98)
+currentCard.BackgroundColor3=Color3.fromRGB(39,59,80)
+currentCard.Parent=shop
+currentCard.ZIndex=11
+corner(currentCard,14)
+local currentText=text(currentCard,"CurrentVacuum","EQUIPPED  •  Pocket Vacuum",UDim2.new(1,-18,0,25),UDim2.new(0,12,0,7),16,Color3.fromRGB(250,233,182),Enum.Font.GothamBlack)
+currentText.ZIndex=12
+local statsText=text(currentCard,"VacuumStats","RANGE 42 STUDS  •  CATCH 2.0 SEC",UDim2.new(1,-18,0,22),UDim2.new(0,12,0,34),13,Color3.fromRGB(214,231,242),Enum.Font.GothamBold)
+statsText.ZIndex=12
+
+local tierList=Instance.new("ScrollingFrame")
+tierList.Name="VacuumCatalog"
+tierList.Size=UDim2.new(1,-32,1,-184)
+tierList.Position=UDim2.new(0,16,0,172)
+tierList.BackgroundTransparency=1
+tierList.BorderSizePixel=0
+tierList.ScrollBarThickness=6
+tierList.ScrollBarImageColor3=Color3.fromRGB(113,169,202)
+tierList.CanvasSize=UDim2.new()
+tierList.AutomaticCanvasSize=Enum.AutomaticSize.Y
+tierList.ScrollingDirection=Enum.ScrollingDirection.Y
+tierList.Parent=shop
+tierList.ZIndex=11
+local tierLayout=Instance.new("UIListLayout")
+tierLayout.Padding=UDim.new(0,8)
+tierLayout.SortOrder=Enum.SortOrder.LayoutOrder
+tierLayout.Parent=tierList
+local tierPadding=Instance.new("UIPadding")
+tierPadding.PaddingBottom=UDim.new(0,8)
+tierPadding.Parent=tierList
+local tierCards={}
+local coinBalance=50
+for index,item in ipairs(levels) do
+    local row=Instance.new("Frame")
+    row.Name="VacuumTier"..index
+    row.Size=UDim2.new(1,-8,0,68)
+    row.BackgroundColor3=Color3.fromRGB(30,46,64)
+    row.LayoutOrder=index
+    row.Parent=tierList
+    row.ZIndex=11
+    corner(row,13)
+    local swatch=Instance.new("Frame")
+    swatch.Name="Color"
+    swatch.Size=UDim2.fromOffset(9,48)
+    swatch.Position=UDim2.new(0,8,0.5,-24)
+    swatch.BackgroundColor3=item.color
+    swatch.Parent=row
+    swatch.ZIndex=12
+    corner(swatch,5)
+    local nameLabel=text(row,"TierName",item.name,UDim2.new(1,-144,0,23),UDim2.new(0,24,0,7),15,Color3.fromRGB(245,249,252),Enum.Font.GothamBlack)
+    nameLabel.ZIndex=12
+    local statLabel=text(row,"TierStats",string.format("%d range  •  %.2f sec",item.range,item.duration),UDim2.new(1,-144,0,20),UDim2.new(0,24,0,37),12,Color3.fromRGB(180,204,222),Enum.Font.GothamMedium)
+    statLabel.ZIndex=12
+    local buy=Instance.new("TextButton")
+    buy.Name="BuyButton"
+    buy.Size=UDim2.fromOffset(112,46)
+    buy.AnchorPoint=Vector2.new(1,0.5)
+    buy.Position=UDim2.new(1,-9,0.5,0)
+    buy.BackgroundColor3=item.color
+    buy.TextColor3=Color3.new(1,1,1)
+    buy.TextSize=12
+    buy.TextWrapped=true
+    buy.Font=Enum.Font.GothamBlack
+    buy.Parent=row
+    buy.ZIndex=13
+    corner(buy,11)
+    tierCards[index]={button=buy,swatch=swatch,row=row}
+    buy.Activated:Connect(function()
+        if index==level+1 then Upgrade:FireServer() end
+    end)
+end
+shopLauncher.Activated:Connect(function() shop.Visible=true end)
+shopClose.Activated:Connect(function() shop.Visible=false end)
 
 local guide=panel("GuidePanel",UDim2.fromOffset(330,102),UDim2.new(0,16,1,-120),Color3.fromRGB(24,38,53))
 text(guide,"GuideTitle","HOW TO PLAY",UDim2.new(1,-18,0,23),UDim2.new(0,12,0,7),16,Color3.fromRGB(255,218,87),Enum.Font.GothamBlack)
@@ -156,15 +269,34 @@ corner(toast,12)
 
 local function refreshShop()
     local current=levels[level]
-    currentText.Text="Equipped: "..current.name
-    statsText.Text=string.format("Range %d studs  •  Catch %.1f sec",current.range,current.duration)
-    if level>=#levels then
-        upgradeButton.Text="MAX LEVEL  •  TURBO VACUUM"
-        upgradeButton.BackgroundColor3=Color3.fromRGB(75,115,91)
-    else
-        local nextLevel=levels[level+1]
-        upgradeButton.Text=string.format("BUY %s  •  %d COINS",string.upper(nextLevel.name),nextLevel.cost)
-        upgradeButton.BackgroundColor3=nextLevel.color
+    currentText.Text="EQUIPPED  •  "..current.name
+    statsText.Text=string.format("RANGE %d STUDS  •  CATCH %.2f SEC",current.range,current.duration)
+    for index,item in ipairs(levels) do
+        local card=tierCards[index]
+        local button=card.button
+        card.swatch.BackgroundColor3=item.color
+        if index<level then
+            button.Text="OWNED"
+            button.BackgroundColor3=Color3.fromRGB(57,79,91)
+            button.Active=false
+            button.AutoButtonColor=false
+        elseif index==level then
+            button.Text="EQUIPPED"
+            button.BackgroundColor3=Color3.fromRGB(58,125,94)
+            button.Active=false
+            button.AutoButtonColor=false
+        elseif index==level+1 then
+            local shortfall=math.max(0,item.cost-coinBalance)
+            button.Text=if shortfall>0 then string.format("%d COINS\nNEED %d",item.cost,shortfall) else string.format("BUY\n%d COINS",item.cost)
+            button.BackgroundColor3=item.color
+            button.Active=true
+            button.AutoButtonColor=true
+        else
+            button.Text=string.format("LOCKED\n%d COINS",item.cost)
+            button.BackgroundColor3=Color3.fromRGB(53,62,75)
+            button.Active=false
+            button.AutoButtonColor=false
+        end
     end
 end
 local function showToast(message)
@@ -216,11 +348,34 @@ local function addVacuumVisual(character)
         weld.Parent=part
         return part
     end
-    local body=toolPart("Canister",Vector3.new(0.8,1.15,0.8),CFrame.new(0,-0.4,0.05)*CFrame.Angles(0,0,math.rad(90)),levels[level].color,Enum.PartType.Cylinder)
-    body.Material=Enum.Material.Metal
+    local tier=levels[level]
+    local body=toolPart("Canister",Vector3.new(0.88,1.24,0.88),CFrame.new(0,-0.4,0.05)*CFrame.Angles(0,0,math.rad(90)),tier.color,Enum.PartType.Cylinder)
+    body.Material=tier.material or Enum.Material.Metal
+    local canisterCap=toolPart("CanisterCap",Vector3.new(0.16,1.28,0.91),CFrame.new(0,-0.4,0.42)*CFrame.Angles(0,0,math.rad(90)),tier.accent,Enum.PartType.Cylinder)
+    canisterCap.Material=Enum.Material.Metal
+    local gauge=toolPart("PowerGauge",Vector3.new(0.26,0.26,0.13),CFrame.new(0,-0.12,-0.04),tier.accent,Enum.PartType.Ball)
+    gauge.Material=Enum.Material.Neon
+    if level>=4 then
+        local finA=toolPart("PowerFinA",Vector3.new(0.18,0.72,0.42),CFrame.new(-0.49,-0.18,0.15),tier.accent)
+        finA.Material=Enum.Material.Neon
+        local finB=toolPart("PowerFinB",Vector3.new(0.18,0.72,0.42),CFrame.new(0.49,-0.18,0.15),tier.accent)
+        finB.Material=Enum.Material.Neon
+    end
+    if level>=6 then
+        for _,offset in ipairs({-0.3,0.3}) do
+            local ring=toolPart("EnergyRing",Vector3.new(0.08,0.62,0.62),CFrame.new(offset,-0.4,0.05)*CFrame.Angles(0,0,math.rad(90)),tier.accent,Enum.PartType.Cylinder)
+            ring.Material=Enum.Material.Neon
+        end
+    end
+    if level==#levels then
+        for index,color in ipairs({Color3.fromRGB(255,91,117),Color3.fromRGB(255,211,79),Color3.fromRGB(91,242,179),Color3.fromRGB(92,185,255)}) do
+            local stripe=toolPart("RainbowStripe"..index,Vector3.new(0.1,0.64,0.64),CFrame.new(-0.26+index*0.16,-0.4,0.05)*CFrame.Angles(0,0,math.rad(90)),color,Enum.PartType.Cylinder)
+            stripe.Material=Enum.Material.Neon
+        end
+    end
     toolPart("Grip",Vector3.new(0.28,0.75,0.28),CFrame.new(0,-0.7,0.34),Color3.fromRGB(34,42,51))
     toolPart("Hose",Vector3.new(0.34,0.34,1.25),CFrame.new(0,-0.38,-0.88),Color3.fromRGB(43,58,72))
-    local nozzle=toolPart("Nozzle",Vector3.new(0.94,0.48,0.54),CFrame.new(0,-0.42,-1.63),Color3.fromRGB(57,190,224))
+    local nozzle=toolPart("Nozzle",Vector3.new(1.02,0.52,0.58),CFrame.new(0,-0.42,-1.63),tier.accent)
     local band=toolPart("NozzleBand",Vector3.new(1,0.12,0.58),CFrame.new(0,-0.42,-1.67),Color3.fromRGB(236,247,251))
     band.Material=Enum.Material.Neon
     local attachment=Instance.new("Attachment")
@@ -325,10 +480,10 @@ RunService.RenderStepped:Connect(function(dt)
     end
 end)
 
-upgradeButton.Activated:Connect(function() Upgrade:FireServer() end)
 Progress.OnClientEvent:Connect(function(action,a,b,c,d)
     if action=="state" then
         coinText.Text="Coins: "..tostring(a)
+        coinBalance=tonumber(a) or coinBalance
         level=math.clamp(tonumber(b) or 1,1,#levels)
         petCount=tonumber(c) or 0
         coinRate=tonumber(d) or 0
@@ -336,8 +491,10 @@ Progress.OnClientEvent:Connect(function(action,a,b,c,d)
         refreshShop()
     elseif action=="coins" then
         coinText.Text="Coins: "..tostring(a)
+        coinBalance=tonumber(a) or coinBalance
         coinRate=tonumber(b) or coinRate
         penText.Text=string.format("Pets: %d  •  +%d coins / 10 sec",petCount,coinRate)
+        refreshShop()
     elseif action=="start" then
         liveDuration=tonumber(a) or levels[level].duration
         progressText.Text="VACUUMING "..string.upper(tostring(b)).."..."
@@ -347,6 +504,7 @@ Progress.OnClientEvent:Connect(function(action,a,b,c,d)
     elseif action=="upgrade" then
         level=math.clamp(tonumber(a) or level,1,#levels)
         coinText.Text="Coins: "..tostring(b)
+        coinBalance=tonumber(b) or coinBalance
         refreshShop()
         showToast("UPGRADED: "..string.upper(levels[level].name))
         removeVacuumVisual(player.Character or Instance.new("Model"))
@@ -392,4 +550,7 @@ local function bindInput()
 end
 bindInput()
 task.defer(function() Sync:FireServer() end)
+
+
+
 
