@@ -95,7 +95,7 @@ corner(shopLauncher,15)
 
 local shop=panel("ShopPanel",UDim2.new(0.9,0,0.78,0),UDim2.new(0.5,0,0.5,0),Color3.fromRGB(20,32,49))
 shop.AnchorPoint=Vector2.new(1,0)
-shop.Position=UDim2.new(1,-16,0,78)
+shop.Position=UDim2.new(1,-16,0,6)
 shop.Visible=true
 shop.ZIndex=10
 local shopLimit=Instance.new("UISizeConstraint")
@@ -550,6 +550,7 @@ local function bindInput()
 end
 bindInput()
 task.defer(function() Sync:FireServer() end)
+
 
 
 
