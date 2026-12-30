@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local REMOTE_FOLDER = "VacuumAnimalsRemotes"
 local remotes = ReplicatedStorage:FindFirstChild(REMOTE_FOLDER) or Instance.new("Folder")
@@ -29,10 +30,10 @@ local LEVELS = {
     {name="Rainbow Vacuum", range=155, duration=0.75, cost=16000, color=Color3.fromRGB(239,92,139), accent=Color3.fromRGB(93,243,235), material=Enum.Material.Neon},
 }
 local ANIMALS = {
-    {name="Bunny", rarity="Common", rate=1, weight=48, color=Color3.fromRGB(238,226,205), accent=Color3.fromRGB(245,134,170), ears="long"},
-    {name="Fox", rarity="Uncommon", rate=3, weight=30, color=Color3.fromRGB(226,112,48), accent=Color3.fromRGB(255,215,132), ears="point"},
-    {name="Deer", rarity="Rare", rate=7, weight=16, color=Color3.fromRGB(150,103,64), accent=Color3.fromRGB(245,229,201), ears="antler"},
-    {name="Dragon", rarity="Epic", rate=15, weight=6, color=Color3.fromRGB(117,76,210), accent=Color3.fromRGB(80,224,205), ears="wing"},
+    {name="Bunny", rarity="Common", rate=1, weight=48, scale=0.78, color=Color3.fromRGB(238,226,205), accent=Color3.fromRGB(245,134,170), ears="long"},
+    {name="Fox", rarity="Uncommon", rate=3, weight=30, scale=0.70, color=Color3.fromRGB(226,112,48), accent=Color3.fromRGB(255,215,132), ears="point"},
+    {name="Deer", rarity="Rare", rate=7, weight=16, scale=0.80, color=Color3.fromRGB(150,103,64), accent=Color3.fromRGB(245,229,201), ears="antler"},
+    {name="Dragon", rarity="Epic", rate=15, weight=6, scale=0.70, color=Color3.fromRGB(117,76,210), accent=Color3.fromRGB(80,224,205), ears="wing"},
 }
 local animalByName = {}
 for _,kind in ipairs(ANIMALS) do animalByName[kind.name] = kind end
@@ -42,6 +43,7 @@ local storeReady = pcall(function() store = DataStoreService:GetDataStore("Vacuu
 if not storeReady then warn("Vacuum Animals: DataStore unavailable; this session still works, but progress will not persist.") end
 
 local map = workspace:FindFirstChild("VacuumAnimalsMap")
+local animalTemplates = ServerStorage:FindFirstChild("VacuumAnimalTemplates")
 local wild = workspace:FindFirstChild("WildAnimals") or Instance.new("Folder")
 wild.Name = "WildAnimals"
 wild.Parent = workspace
@@ -69,6 +71,96 @@ end
 
 local function makeAnimal(kind, position, parent)
     nextAnimalId += 1
+    local template = animalTemplates and animalTemplates:FindFirstChild(kind.name)
+    if template and template:IsA("Model") then
+        local model = template:Clone()
+        model.Name = kind.name
+        model:SetAttribute("Kind", kind.name)
+        model:SetAttribute("Rarity", kind.rarity)
+        model:SetAttribute("CoinRate", kind.rate)
+        model:SetAttribute("AnimalId", nextAnimalId)
+        local mesh = model:FindFirstChildWhichIsA("MeshPart", true)
+        if mesh then
+            model.PrimaryPart = mesh
+            mesh.TextureID = ""
+            mesh.Color = kind.color
+            mesh.Material = Enum.Material.SmoothPlastic
+            for _, part in ipairs(model:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Anchored = true
+                    part.CanCollide = false
+                    part.CanTouch = false
+                    part.CanQuery = part == mesh
+                end
+            end
+            local width, height, depth = mesh.Size.X, mesh.Size.Y, mesh.Size.Z
+            local function detail(name, size, offset, color, shape)
+                local part = shape == "Wedge" and Instance.new("WedgePart") or Instance.new("Part")
+                part.Name = name
+                part.Size = size
+                part.Color = color
+                part.Material = Enum.Material.SmoothPlastic
+                if shape == "Ball" then part.Shape = Enum.PartType.Ball end
+                part.Anchored = true
+                part.CanCollide = false
+                part.CanTouch = false
+                part.CanQuery = false
+                part.CFrame = mesh.CFrame * CFrame.new(offset)
+                part.Parent = model
+            end
+            for _, side in ipairs({-1, 1}) do
+                detail("Eye", Vector3.new(0.16, 0.18, 0.12), Vector3.new(side*width*0.11, height*0.08, -depth*0.42), Color3.fromRGB(29, 27, 35), "Ball")
+                detail("EyeSparkle", Vector3.new(0.055, 0.06, 0.045), Vector3.new(side*width*0.11-0.02, height*0.1, -depth*0.46), Color3.new(1, 1, 1), "Ball")
+            end
+            detail("Muzzle", Vector3.new(width*0.22, height*0.13, 0.16), Vector3.new(0, -height*0.02, -depth*0.47), kind.accent, "Ball")
+            if kind.name == "Bunny" then
+                detail("PinkNose", Vector3.new(0.16, 0.13, 0.1), Vector3.new(0, height*0.01, -depth*0.5), Color3.fromRGB(244, 133, 171), "Ball")
+                for _, side in ipairs({-1, 1}) do
+                    detail("InnerEar", Vector3.new(0.12, height*0.23, 0.08), Vector3.new(side*width*0.17, height*0.35, -depth*0.06), Color3.fromRGB(248, 151, 183), "Ball")
+                end
+            elseif kind.name == "Fox" then
+                detail("CreamChest", Vector3.new(width*0.38, height*0.3, 0.12), Vector3.new(0, -height*0.24, -depth*0.39), Color3.fromRGB(255, 222, 164), "Ball")
+                detail("CreamTailTip", Vector3.new(width*0.19, height*0.2, 0.18), Vector3.new(0, -height*0.04, depth*0.47), Color3.fromRGB(255, 232, 198), "Ball")
+            elseif kind.name == "Deer" then
+                detail("CreamChest", Vector3.new(width*0.3, height*0.24, 0.12), Vector3.new(0, -height*0.22, -depth*0.39), Color3.fromRGB(248, 229, 198), "Ball")
+                for spot=1, 4 do
+                    local side = spot%2==0 and 1 or -1
+                    detail("BackSpot", Vector3.new(0.16, 0.13, 0.1), Vector3.new(side*width*0.18, height*0.28, -depth*0.05+spot*0.12), Color3.fromRGB(255, 233, 196), "Ball")
+                end
+            elseif kind.name == "Dragon" then
+                detail("LavenderBelly", Vector3.new(width*0.26, height*0.28, 0.12), Vector3.new(0, -height*0.24, -depth*0.38), Color3.fromRGB(211, 170, 239), "Ball")
+                for _, side in ipairs({-1, 1}) do
+                    detail("TurquoiseWing", Vector3.new(width*0.28, height*0.3, 0.12), Vector3.new(side*width*0.39, height*0.05, depth*0.02), Color3.fromRGB(74, 226, 218), "Wedge")
+                end
+            end
+            model:ScaleTo(kind.scale or 0.75)
+            model.Parent = parent
+            model:PivotTo(CFrame.new(position))
+            local tag = Instance.new("BillboardGui")
+            tag.Name = "AnimalTag"
+            tag.Adornee = mesh
+            tag.Size = UDim2.fromOffset(205, 62)
+            tag.StudsOffset = Vector3.new(0, 2.2, 0)
+            tag.AlwaysOnTop = true
+            tag.MaxDistance = 180
+            tag.Parent = mesh
+            local tagText = Instance.new("TextLabel")
+            tagText.Size = UDim2.fromScale(1, 1)
+            tagText.BackgroundColor3 = Color3.fromRGB(27, 39, 52)
+            tagText.BackgroundTransparency = 0.06
+            tagText.Text = string.upper(kind.name).."  •  "..string.upper(kind.rarity).."\n+"..kind.rate.." coins / 10 sec"
+            tagText.TextColor3 = Color3.new(1, 1, 1)
+            tagText.TextStrokeTransparency = 0.75
+            tagText.TextScaled = true
+            tagText.Font = Enum.Font.GothamBlack
+            tagText.Parent = tag
+            local tagCorner = Instance.new("UICorner")
+            tagCorner.CornerRadius = UDim.new(0, 10)
+            tagCorner.Parent = tagText
+            return model
+        end
+        model:Destroy()
+    end
     local model = Instance.new("Model")
     model.Name = kind.name
     model:SetAttribute("Kind", kind.name)
@@ -419,27 +511,29 @@ local function chooseAnimal()
 end
 local function randomPosition(nearEntrance)
     if nearEntrance then
-        return Vector3.new(math.random(-15,15),1.7,math.random(2,12))
+        return Vector3.new(math.random(-25,25),1.7,math.random(1,12))
     end
-    return Vector3.new(math.random(-36,36),1.7,math.random(-30,12))
+    return Vector3.new(math.random(-62,62),1.7,math.random(-48,15))
 end
 
 if #wild:GetChildren()==0 then
     for _,kind in ipairs(ANIMALS) do
         makeAnimal(kind,randomPosition(true),wild)
     end
-    for _=1,4 do
+    for _=1,12 do
         makeAnimal(chooseAnimal(),randomPosition(true),wild)
     end
 end
 task.spawn(function()
     while true do
-        task.wait(3.5)
-        if #wild:GetChildren()<14 then
+        task.wait(2.2)
+        if #wild:GetChildren()<30 then
             makeAnimal(chooseAnimal(),randomPosition(false),wild)
         end
     end
 end)
 print("VacuumAnimalsServer ready: meadow, shop, 4 species, server-authoritative catch")
+
+
 
 
